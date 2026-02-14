@@ -1,0 +1,22 @@
+version: "3.8"
+
+services:
+    video-server:
+        build: .
+        container_name: video-server
+        ports:
+            - "3000:3000"
+        volumes:
+            # Mount your media directory (UPDATE THIS PATH)
+            - /media/tushar/1ffbc2c4-eeb4-4572-a5c9-d8823b81a490/SWN-M:/media:ro
+            # Mount .env file for configuration
+            - ./.env:/app/.env:ro
+        environment:
+            - NODE_ENV=production
+        restart: unless-stopped
+        networks:
+            - video-network
+
+networks:
+    video-network:
+        driver: bridge

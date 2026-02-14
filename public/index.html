@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0"
+        />
+        <title>Video Server</title>
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                min-height: 100vh;
+                padding: 20px;
+            }
+
+            .container {
+                max-width: 1200px;
+                margin: 0 auto;
+            }
+
+            header {
+                text-align: center;
+                color: white;
+                margin-bottom: 40px;
+            }
+
+            h1 {
+                font-size: 3em;
+                margin-bottom: 10px;
+                text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            }
+
+            .subtitle {
+                font-size: 1.2em;
+                opacity: 0.9;
+            }
+
+            .video-player-section {
+                background: white;
+                border-radius: 15px;
+                padding: 30px;
+                margin-bottom: 30px;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+                display: none;
+            }
+
+            .video-player-section.active {
+                display: block;
+            }
+
+            video {
+                width: 100%;
+                max-height: 500px;
+                border-radius: 10px;
+                background: #000;
+            }
+
+            .current-video-title {
+                margin-top: 15px;
+                font-size: 1.5em;
+                color: #333;
+            }
+
+            .video-info {
+                margin-top: 10px;
+                color: #666;
+                font-size: 0.9em;
+            }
+
+            .video-list-section {
+                background: white;
+                border-radius: 15px;
+                padding: 30px;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            }
+
+            .section-title {
+                font-size: 1.8em;
+                color: #333;
+                margin-bottom: 20px;
+                border-bottom: 3px solid #667eea;
+                padding-bottom: 10px;
+            }
+
+            .video-count {
+                background: #667eea;
+                color: white;
+                padding: 8px 15px;
+                border-radius: 20px;
+                font-size: 0.9em;
+                display: inline-block;
+                margin-bottom: 20px;
+            }
+
+            .video-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+                gap: 20px;
+            }
+
+            .video-card {
+                background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+                border-radius: 10px;
+                padding: 20px;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                border: 2px solid transparent;
+            }
+
+            .video-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+                border-color: #667eea;
+            }
+
+            .video-card.playing {
+                border-color: #764ba2;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+            }
+
+            .folder-card {
+                background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%);
+                border-radius: 10px;
+                padding: 20px;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                border: 2px solid transparent;
+            }
+
+            .folder-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+                border-color: #f39c12;
+            }
+
+            .folder-icon {
+                font-size: 2em;
+                margin-bottom: 10px;
+            }
+
+            .image-card {
+                background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%);
+                border-radius: 10px;
+                padding: 20px;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                border: 2px solid transparent;
+            }
+
+            .image-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+                border-color: #6c5ce7;
+            }
+
+            .document-card {
+                background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+                border-radius: 10px;
+                padding: 20px;
+                cursor: pointer;
+                transition: all 0.3s ease;
+                border: 2px solid transparent;
+            }
+
+            .document-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+                border-color: #0984e3;
+            }
+
+            .file-icon {
+                font-size: 2em;
+                margin-bottom: 10px;
+            }
+
+            .image-card .video-name,
+            .document-card .video-name {
+                color: white;
+            }
+
+            .modal {
+                display: none;
+                position: fixed;
+                z-index: 1000;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 100%;
+                background-color: rgba(0, 0, 0, 0.9);
+            }
+
+            .modal.active {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .modal-content {
+                max-width: 90%;
+                max-height: 90%;
+                position: relative;
+            }
+
+            .modal-content img {
+                max-width: 100%;
+                max-height: 90vh;
+                border-radius: 10px;
+            }
+
+            .modal-content iframe {
+                width: 90vw;
+                height: 90vh;
+                border: none;
+                border-radius: 10px;
+                background: white;
+            }
+
+            .modal-close {
+                position: absolute;
+                top: -40px;
+                right: 0;
+                color: white;
+                font-size: 40px;
+                font-weight: bold;
+                cursor: pointer;
+                background: none;
+                border: none;
+            }
+
+            .modal-close:hover {
+                color: #ccc;
+            }
+
+            .breadcrumb {
+                display: flex;
+                align-items: center;
+                margin-bottom: 20px;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .breadcrumb-item {
+                background: #667eea;
+                color: white;
+                padding: 8px 15px;
+                border-radius: 5px;
+                cursor: pointer;
+                transition: background 0.3s ease;
+            }
+
+            .breadcrumb-item:hover {
+                background: #764ba2;
+            }
+
+            .breadcrumb-separator {
+                color: #333;
+                font-weight: bold;
+            }
+
+            .video-name {
+                font-size: 1.1em;
+                font-weight: 600;
+                word-break: break-word;
+                margin-bottom: 10px;
+            }
+
+            .video-extension {
+                display: inline-block;
+                background: rgba(0, 0, 0, 0.1);
+                padding: 4px 10px;
+                border-radius: 5px;
+                font-size: 0.8em;
+                margin-top: 5px;
+            }
+
+            .loading {
+                text-align: center;
+                padding: 40px;
+                font-size: 1.2em;
+                color: #666;
+            }
+
+            .error {
+                background: #ff6b6b;
+                color: white;
+                padding: 20px;
+                border-radius: 10px;
+                text-align: center;
+                margin: 20px 0;
+            }
+
+            .no-videos {
+                text-align: center;
+                padding: 60px 20px;
+                color: #999;
+                font-size: 1.2em;
+            }
+
+            .back-button {
+                background: #667eea;
+                color: white;
+                border: none;
+                padding: 10px 20px;
+                border-radius: 5px;
+                cursor: pointer;
+                font-size: 1em;
+                margin-bottom: 15px;
+                transition: background 0.3s ease;
+            }
+
+            .back-button:hover {
+                background: #764ba2;
+            }
+
+            @media (max-width: 768px) {
+                h1 {
+                    font-size: 2em;
+                }
+
+                .video-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <header>
+                <h1>🎥 Video Server</h1>
+                <p class="subtitle">Stream videos from your collection</p>
+            </header>
+
+            <!-- Video Player Section -->
+            <div
+                class="video-player-section"
+                id="playerSection"
+            >
+                <button
+                    class="back-button"
+                    onclick="closePlayer()"
+                >
+                    ← Back to Library
+                </button>
+                <video
+                    id="videoPlayer"
+                    controls
+                >
+                    Your browser does not support the video tag.
+                </video>
+                <h2
+                    class="current-video-title"
+                    id="currentVideoTitle"
+                ></h2>
+                <div
+                    class="video-info"
+                    id="videoInfo"
+                ></div>
+            </div>
+
+            <!-- Modal for images and documents -->
+            <div
+                id="fileModal"
+                class="modal"
+            >
+                <div class="modal-content">
+                    <button
+                        class="modal-close"
+                        onclick="closeModal()"
+                    >
+                        &times;
+                    </button>
+                    <div id="modalBody"></div>
+                </div>
+            </div>
+
+            <!-- Video List Section -->
+            <div class="video-list-section">
+                <h2 class="section-title">Video Library</h2>
+                <div
+                    id="breadcrumb"
+                    class="breadcrumb"
+                ></div>
+                <div
+                    id="videoCount"
+                    class="video-count"
+                ></div>
+                <div
+                    id="videoList"
+                    class="video-grid"
+                >
+                    <div class="loading">Loading videos...</div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            let currentPlayingCard = null;
+            let currentFolder = "";
+
+            // Fetch and display videos and folders
+            async function loadVideos(folder = "") {
+                try {
+                    currentFolder = folder;
+                    const response = await fetch(
+                        `/api/browse?folder=${encodeURIComponent(folder)}`
+                    );
+                    const data = await response.json();
+
+                    const videoList = document.getElementById("videoList");
+                    const videoCount = document.getElementById("videoCount");
+
+                    // Update breadcrumb
+                    updateBreadcrumb(folder);
+
+                    if (data.totalItems === 0) {
+                        videoList.innerHTML =
+                            '<div class="no-videos">No videos or folders found in this directory</div>';
+                        videoCount.textContent = "No items available";
+                        return;
+                    }
+
+                    const folderCount = data.folders.length;
+                    const videoCountNum = data.videos.length;
+                    const imageCount = data.images ? data.images.length : 0;
+                    const documentCount = data.documents
+                        ? data.documents.length
+                        : 0;
+                    const countText = [];
+                    if (folderCount > 0)
+                        countText.push(
+                            `${folderCount} folder${
+                                folderCount !== 1 ? "s" : ""
+                            }`
+                        );
+                    if (videoCountNum > 0)
+                        countText.push(
+                            `${videoCountNum} video${
+                                videoCountNum !== 1 ? "s" : ""
+                            }`
+                        );
+                    if (imageCount > 0)
+                        countText.push(
+                            `${imageCount} image${imageCount !== 1 ? "s" : ""}`
+                        );
+                    if (documentCount > 0)
+                        countText.push(
+                            `${documentCount} document${
+                                documentCount !== 1 ? "s" : ""
+                            }`
+                        );
+                    videoCount.textContent = countText.join(", ");
+
+                    videoList.innerHTML = "";
+
+                    // Add folder cards first
+                    data.folders.forEach((folder) => {
+                        const card = createFolderCard(folder);
+                        videoList.appendChild(card);
+                    });
+
+                    // Then add video cards
+                    data.videos.forEach((video) => {
+                        const card = createVideoCard(video);
+                        videoList.appendChild(card);
+                    });
+
+                    // Add image cards
+                    if (data.images) {
+                        data.images.forEach((image) => {
+                            const card = createImageCard(image);
+                            videoList.appendChild(card);
+                        });
+                    }
+
+                    // Add document cards
+                    if (data.documents) {
+                        data.documents.forEach((doc) => {
+                            const card = createDocumentCard(doc);
+                            videoList.appendChild(card);
+                        });
+                    }
+                } catch (error) {
+                    console.error("Error loading videos:", error);
+                    document.getElementById("videoList").innerHTML =
+                        '<div class="error">Error loading videos. Please check if the server is running.</div>';
+                }
+            }
+
+            // Update breadcrumb navigation
+            function updateBreadcrumb(folder) {
+                const breadcrumb = document.getElementById("breadcrumb");
+                breadcrumb.innerHTML = "";
+
+                // Root item
+                const rootItem = document.createElement("div");
+                rootItem.className = "breadcrumb-item";
+                rootItem.textContent = "🏠 Home";
+                rootItem.onclick = () => loadVideos("");
+                breadcrumb.appendChild(rootItem);
+
+                if (folder) {
+                    const parts = folder.split("/");
+                    let currentPath = "";
+
+                    parts.forEach((part, index) => {
+                        const separator = document.createElement("span");
+                        separator.className = "breadcrumb-separator";
+                        separator.textContent = ">";
+                        breadcrumb.appendChild(separator);
+
+                        currentPath = currentPath
+                            ? `${currentPath}/${part}`
+                            : part;
+                        const item = document.createElement("div");
+                        item.className = "breadcrumb-item";
+                        item.textContent = part;
+                        const pathToNavigate = currentPath;
+                        item.onclick = () => loadVideos(pathToNavigate);
+                        breadcrumb.appendChild(item);
+                    });
+                }
+            }
+
+            // Create folder card element
+            function createFolderCard(folder) {
+                const card = document.createElement("div");
+                card.className = "folder-card";
+
+                card.innerHTML = `
+                    <div class="folder-icon">📁</div>
+                    <div class="video-name">${folder.name}</div>
+                `;
+
+                card.onclick = () => loadVideos(folder.path);
+                return card;
+            }
+
+            // Create image card element
+            function createImageCard(image) {
+                const card = document.createElement("div");
+                card.className = "image-card";
+
+                const extension = image.name.split(".").pop().toUpperCase();
+
+                card.innerHTML = `
+                    <div class="file-icon">🖼️</div>
+                    <div class="video-name">${image.name}</div>
+                    <span class="video-extension">${extension}</span>
+                `;
+
+                card.onclick = () => viewImage(image);
+                return card;
+            }
+
+            // Create document card element
+            function createDocumentCard(doc) {
+                const card = document.createElement("div");
+                card.className = "document-card";
+
+                const extension = doc.name.split(".").pop().toUpperCase();
+                let icon = "📄";
+                if (extension === "PDF") icon = "📕";
+                else if (extension.includes("DOC")) icon = "📘";
+                else if (extension.includes("XLS")) icon = "📗";
+                else if (extension.includes("PPT")) icon = "📙";
+
+                card.innerHTML = `
+                    <div class="file-icon">${icon}</div>
+                    <div class="video-name">${doc.name}</div>
+                    <span class="video-extension">${extension}</span>
+                `;
+
+                card.onclick = () => viewDocument(doc);
+                return card;
+            }
+
+            // View image in modal
+            function viewImage(image) {
+                const modal = document.getElementById("fileModal");
+                const modalBody = document.getElementById("modalBody");
+
+                modalBody.innerHTML = `<img src="${image.path}" alt="${image.name}">`;
+                modal.classList.add("active");
+            }
+
+            // View document in modal
+            function viewDocument(doc) {
+                const modal = document.getElementById("fileModal");
+                const modalBody = document.getElementById("modalBody");
+
+                // For PDFs, use iframe viewer
+                if (doc.extension === ".pdf") {
+                    modalBody.innerHTML = `<iframe src="${doc.path}"></iframe>`;
+                } else {
+                    // For other documents, provide download link
+                    modalBody.innerHTML = `
+                        <div style="text-align: center; padding: 40px; background: white; border-radius: 10px;">
+                            <h2>📄 ${doc.name}</h2>
+                            <p style="margin: 20px 0;">This file type cannot be previewed in the browser.</p>
+                            <a href="${doc.path}" download="${doc.name}" 
+                               style="display: inline-block; background: #667eea; color: white; padding: 15px 30px; 
+                                      text-decoration: none; border-radius: 5px; font-weight: bold;">
+                                Download File
+                            </a>
+                        </div>
+                    `;
+                }
+                modal.classList.add("active");
+            }
+
+            // Close modal
+            function closeModal() {
+                const modal = document.getElementById("fileModal");
+                modal.classList.remove("active");
+                document.getElementById("modalBody").innerHTML = "";
+            }
+
+            // Close modal when clicking outside
+            document.addEventListener("click", function (event) {
+                const modal = document.getElementById("fileModal");
+                if (event.target === modal) {
+                    closeModal();
+                }
+            });
+
+            // Create video card element
+            function createVideoCard(video) {
+                const card = document.createElement("div");
+                card.className = "video-card";
+
+                const extension = video.name.split(".").pop().toUpperCase();
+
+                card.innerHTML = `
+                <div class="video-name">${video.name}</div>
+                <span class="video-extension">${extension}</span>
+            `;
+
+                card.onclick = () => playVideo(video, card);
+                return card;
+            }
+
+            // Play selected video
+            async function playVideo(video, card) {
+                const player = document.getElementById("videoPlayer");
+                const playerSection = document.getElementById("playerSection");
+                const currentVideoTitle =
+                    document.getElementById("currentVideoTitle");
+                const videoInfo = document.getElementById("videoInfo");
+
+                // Update UI
+                if (currentPlayingCard) {
+                    currentPlayingCard.classList.remove("playing");
+                }
+                card.classList.add("playing");
+                currentPlayingCard = card;
+
+                // Set video source
+                player.src = video.path;
+                currentVideoTitle.textContent =
+                    video.relativePath || video.name;
+
+                // Show player section
+                playerSection.classList.add("active");
+                playerSection.scrollIntoView({ behavior: "smooth" });
+
+                // Load video metadata
+                try {
+                    const filename = video.relativePath || video.name;
+                    const response = await fetch(
+                        `/api/video-info/${encodeURIComponent(filename)}`
+                    );
+                    const info = await response.json();
+
+                    videoInfo.innerHTML = `
+                    <strong>Size:</strong> ${info.sizeInMB} MB | 
+                    <strong>Modified:</strong> ${new Date(
+                        info.modified
+                    ).toLocaleString()}
+                `;
+                } catch (error) {
+                    console.error("Error loading video info:", error);
+                    videoInfo.textContent = "";
+                }
+
+                // Play video
+                player.play();
+            }
+
+            // Close video player
+            function closePlayer() {
+                const player = document.getElementById("videoPlayer");
+                const playerSection = document.getElementById("playerSection");
+
+                player.pause();
+                player.src = "";
+                playerSection.classList.remove("active");
+
+                if (currentPlayingCard) {
+                    currentPlayingCard.classList.remove("playing");
+                    currentPlayingCard = null;
+                }
+            }
+
+            // Load videos on page load
+            loadVideos();
+        </script>
+    </body>
+</html>
